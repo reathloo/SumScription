@@ -101,12 +101,14 @@ public sealed class PremiumPercentFeatureTests
 
         viewModel.ConfirmPurchase();
 
-        Assert.False(viewModel.IsOverlayOpen);
+        Assert.True(viewModel.IsTipVisible);
+        Assert.True(viewModel.IsOverlayOpen);
         Assert.Equal("0,05", viewModel.DisplayResult);
         Assert.Equal(9, viewModel.PremiumPercentCredits);
         Assert.Equal("PREMIUM % UNLOCKED · 9 CREDITS LEFT ✨", viewModel.PurchaseCelebrationText);
         Assert.Equal(1, purchaseEvents);
 
+        viewModel.DeclineTip();
         viewModel.Percent();
         Assert.Equal("0,0005", viewModel.DisplayResult);
         Assert.Equal(8, viewModel.PremiumPercentCredits);

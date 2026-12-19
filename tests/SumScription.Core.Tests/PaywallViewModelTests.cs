@@ -23,24 +23,34 @@ public sealed class PaywallViewModelTests
     }
 
     [Fact]
-    public void TipPrompt_AppearsOnceAndAcceptedTipUsesExistingCelebration()
+    public void TipPrompt_DoesNotAppearAfterOrdinaryCalculations()
+    {
+        var viewModel = CreateViewModel();
+
+        EvaluateSuccessfully(viewModel, 2);
+
+        Assert.False(viewModel.IsTipVisible);
+    }
+
+    [Fact]
+    public void TipPrompt_AppearsOnceAfterPurchaseAndAcceptedTipUsesExistingCelebration()
     {
         var viewModel = new MainWindowViewModel(
             new CalculatorSession(new PaywallService(new FakePaywallStateStore())),
-            tipTriggerEvaluation: 2);
+            deliveryTriggerEvaluation: 1);
         var purchaseEvents = 0;
         viewModel.PurchaseCompleted += (_, _) => purchaseEvents++;
 
         EvaluateSuccessfully(viewModel, 1);
         Assert.False(viewModel.IsTipVisible);
 
-        EvaluateSuccessfully(viewModel, 1);
+        viewModel.SelectDelivery("Express");
         Assert.True(viewModel.IsTipVisible);
 
         viewModel.SelectTip("40");
 
         Assert.False(viewModel.IsTipVisible);
-        Assert.Equal(1, purchaseEvents);
+        Assert.Equal(2, purchaseEvents);
         Assert.Equal("40% TIP ACCEPTED · YOUR CALCULATOR FEELS SEEN ✨", viewModel.PurchaseCelebrationText);
 
         EvaluateSuccessfully(viewModel, 2);
@@ -64,6 +74,106 @@ public sealed class PaywallViewModelTests
         viewModel.DismissDivisionByZero();
 
         Assert.False(viewModel.IsDivisionByZeroVisible);
+        Assert.False(viewModel.IsOverlayOpen);
+    }
+
+    [Fact]
+    public void ButtonSoundTrial_ExpiresAfterFirstKeyAndAppearsOnlyOnce()
+    {
+        var viewModel = new MainWindowViewModel(
+            new CalculatorSession(new PaywallService(new FakePaywallStateStore())),
+            showSoundTrialOnFirstKey: true);
+
+        viewModel.TypeDigit('7');
+
+        Assert.True(viewModel.IsSoundTrialExpiredVisible);
+        Assert.True(viewModel.IsOverlayOpen);
+        Assert.Equal("7", viewModel.DisplayResult);
+
+        viewModel.TypeDigit('8');
+        Assert.Equal("7", viewModel.DisplayResult);
+
+        viewModel.DismissSoundTrial();
+        viewModel.TypeDigit('8');
+
+        Assert.False(viewModel.IsSoundTrialExpiredVisible);
+        Assert.False(viewModel.IsOverlayOpen);
+        Assert.Equal("78", viewModel.DisplayResult);
+    }
+
+    [Fact]
+    public void DeliveryOptions_AppearOnceAtConfiguredEvaluation()
+    {
+        var viewModel = new MainWindowViewModel(
+            new CalculatorSession(new PaywallService(new FakePaywallStateStore())),
+            deliveryTriggerEvaluation: 2);
+
+        EvaluateSuccessfully(viewModel, 1);
+        Assert.False(viewModel.IsDeliveryOptionsVisible);
+
+        EvaluateSuccessfully(viewModel, 1);
+        Assert.True(viewModel.IsDeliveryOptionsVisible);
+        Assert.True(viewModel.IsOverlayOpen);
+
+        viewModel.SelectDelivery("Standard");
+
+        Assert.False(viewModel.IsDeliveryOptionsVisible);
+        Assert.False(viewModel.IsTipVisible);
+        Assert.False(viewModel.IsOverlayOpen);
+
+        EvaluateSuccessfully(viewModel, 2);
+        Assert.False(viewModel.IsDeliveryOptionsVisible);
+    }
+
+    [Theory]
+    [InlineData("Express", "EXPRESS RESULT DELIVERED 0.4 SECONDS EARLY ✨")]
+    [InlineData("Premium", "SAME-BUTTON DELIVERY ACQUIRED · DISTANCE SAVED: 0 PX ✨")]
+    public void PaidDeliveryOptions_ReusePurchaseCelebration(string delivery, string celebration)
+    {
+        var viewModel = new MainWindowViewModel(
+            new CalculatorSession(new PaywallService(new FakePaywallStateStore())),
+            deliveryTriggerEvaluation: 1);
+        var purchaseEvents = 0;
+        viewModel.PurchaseCompleted += (_, _) => purchaseEvents++;
+
+        EvaluateSuccessfully(viewModel, 1);
+        viewModel.SelectDelivery(delivery);
+
+        Assert.Equal(1, purchaseEvents);
+        Assert.Equal(celebration, viewModel.PurchaseCelebrationText);
+        Assert.True(viewModel.IsTipVisible);
+        Assert.True(viewModel.IsOverlayOpen);
+    }
+
+    [Fact]
+    public void ScientificMode_RequestNeverUnlocksScientificFunctions()
+    {
+        var viewModel = CreateViewModel();
+        var purchaseEvents = 0;
+        viewModel.PurchaseCompleted += (_, _) => purchaseEvents++;
+
+        viewModel.OpenScientificMode();
+
+        Assert.True(viewModel.IsScientificModeVisible);
+        Assert.False(viewModel.IsScientificAccessRequested);
+        Assert.Equal("Scientific Mode has standards.", viewModel.ScientificModeTitle);
+
+        viewModel.RequestScientificAccess();
+
+        Assert.True(viewModel.IsScientificModeVisible);
+        Assert.True(viewModel.IsScientificAccessRequested);
+        Assert.False(viewModel.IsUnlocked);
+        Assert.Equal(1, purchaseEvents);
+        Assert.Equal("Application received. Knowledge pending.", viewModel.ScientificModeTitle);
+
+        viewModel.RequestScientificAccess();
+        Assert.Equal(1, purchaseEvents);
+
+        viewModel.DismissScientificMode();
+        Assert.False(viewModel.IsScientificModeVisible);
+        Assert.True(viewModel.IsTipVisible);
+
+        viewModel.DeclineTip();
         Assert.False(viewModel.IsOverlayOpen);
     }
 
@@ -130,6 +240,9 @@ public sealed class PaywallViewModelTests
 
         Assert.False(viewModel.IsUnlocked);
         Assert.False(viewModel.IsResultMasked);
+        Assert.True(viewModel.IsTipVisible);
+
+        viewModel.DeclineTip();
 
         EvaluateSuccessfully(viewModel, 1);
         Assert.True(viewModel.IsResultMasked);
