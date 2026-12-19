@@ -29,7 +29,8 @@ public sealed class App : Application
             var viewModel = new MainWindowViewModel(
                 session,
                 showUpdateNotice,
-                Random.Shared.Next(2, 4));
+                Random.Shared.Next(1, 4),
+                showSoundTrialOnFirstKey: true);
             desktop.MainWindow = new MainWindow(viewModel);
             var bundledIconPath = Path.GetFullPath(
                 Path.Combine(AppContext.BaseDirectory, "..", "Resources", "app-icon.png"));

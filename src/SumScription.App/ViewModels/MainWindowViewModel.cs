@@ -20,9 +20,17 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private bool _isTipVisible;
     private bool _isUpdateNoticeVisible;
     private bool _isDivisionByZeroVisible;
+    private bool _isDeliveryOptionsVisible;
+    private bool _isSoundTrialExpiredVisible;
+    private bool _isScientificModeVisible;
     private bool _tipShownThisRun;
+    private bool _tipPendingAfterPurchase;
+    private bool _deliveryOptionsShownThisRun;
+    private bool _soundTrialShownThisRun;
+    private bool _scientificAccessRequested;
     private int _visibleEvaluationsThisRun;
-    private readonly int _tipTriggerEvaluation;
+    private readonly int _deliveryTriggerEvaluation;
+    private readonly bool _showSoundTrialOnFirstKey;
     private int _paywallDismissalStep;
     private PaywallReason _paywallReason;
     private bool _pendingPercent;
@@ -39,27 +47,30 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public MainWindowViewModel(
         CalculatorSession session,
         bool showUpdateNotice = false,
-        int? tipTriggerEvaluation = null)
+        int? deliveryTriggerEvaluation = null,
+        bool showSoundTrialOnFirstKey = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         _session = session;
-        _tipTriggerEvaluation = tipTriggerEvaluation ?? int.MaxValue;
-        if (tipTriggerEvaluation.HasValue && _tipTriggerEvaluation is < 2 or > 4)
+        _deliveryTriggerEvaluation = deliveryTriggerEvaluation ?? int.MaxValue;
+        if (deliveryTriggerEvaluation.HasValue && _deliveryTriggerEvaluation is < 1 or > 3)
         {
-            throw new ArgumentOutOfRangeException(nameof(tipTriggerEvaluation));
+            throw new ArgumentOutOfRangeException(nameof(deliveryTriggerEvaluation));
         }
+
+        _showSoundTrialOnFirstKey = showSoundTrialOnFirstKey;
 
         _isUpdateNoticeVisible = showUpdateNotice;
 
         DigitCommand = new RelayCommand(parameter => RunDigit(AsText(parameter)));
-        SeparatorCommand = new RelayCommand(_ => Run(Separator));
+        SeparatorCommand = new RelayCommand(_ => TypeSeparator());
         OperatorCommand = new RelayCommand(parameter => RunOperator(AsText(parameter)));
         EqualsCommand = new RelayCommand(_ => Evaluate());
-        ToggleSignCommand = new RelayCommand(_ => Run(_session.ToggleSign));
+        ToggleSignCommand = new RelayCommand(_ => ToggleSign());
         PercentCommand = new RelayCommand(_ => Percent());
-        BackspaceCommand = new RelayCommand(_ => Run(_session.Backspace));
-        ClearEntryCommand = new RelayCommand(_ => Run(_session.ClearEntry));
-        ClearAllCommand = new RelayCommand(_ => Run(_session.ClearAll));
+        BackspaceCommand = new RelayCommand(_ => Backspace());
+        ClearEntryCommand = new RelayCommand(_ => ClearEntry());
+        ClearAllCommand = new RelayCommand(_ => ClearAll());
         OpenPaywallCommand = new RelayCommand(_ => OpenPaywall());
         SelectPlanCommand = new RelayCommand(parameter => SelectPlan(AsText(parameter)));
         ShowMonthlyPlansCommand = new RelayCommand(_ => ShowAnnualPlans(false));
@@ -71,6 +82,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         SelectTipCommand = new RelayCommand(parameter => SelectTip(AsText(parameter)));
         DeclineTipCommand = new RelayCommand(_ => DeclineTip());
         DismissDivisionByZeroCommand = new RelayCommand(_ => DismissDivisionByZero());
+        SelectDeliveryCommand = new RelayCommand(parameter => SelectDelivery(AsText(parameter)));
+        DismissSoundTrialCommand = new RelayCommand(_ => DismissSoundTrial());
+        OpenScientificModeCommand = new RelayCommand(_ => OpenScientificMode());
+        RequestScientificAccessCommand = new RelayCommand(_ => RequestScientificAccess());
+        DismissScientificModeCommand = new RelayCommand(_ => DismissScientificMode());
 
         Refresh();
     }
@@ -101,6 +117,9 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     /// <summary>A small parody overlay opened.</summary>
     public event EventHandler? NoveltyOverlayOpened;
+
+    /// <summary>The fictional scientific-access request advanced to its pending stage.</summary>
+    public event EventHandler? ScientificAccessRequested;
 
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -164,6 +183,21 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     /// <summary>Closes the division-by-zero enterprise notice.</summary>
     public RelayCommand DismissDivisionByZeroCommand { get; }
+
+    /// <summary>Selects a fictional result-delivery speed.</summary>
+    public RelayCommand SelectDeliveryCommand { get; }
+
+    /// <summary>Accepts the end of the free button-sound trial.</summary>
+    public RelayCommand DismissSoundTrialCommand { get; }
+
+    /// <summary>Opens the deliberately unattainable scientific-mode teaser.</summary>
+    public RelayCommand OpenScientificModeCommand { get; }
+
+    /// <summary>Submits a fictional Enterprise Supreme access request.</summary>
+    public RelayCommand RequestScientificAccessCommand { get; }
+
+    /// <summary>Closes the scientific-mode teaser.</summary>
+    public RelayCommand DismissScientificModeCommand { get; }
 
     /// <summary>The visible expression.</summary>
     public string ExpressionText
@@ -298,13 +332,50 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         private set => SetOverlayField(ref _isDivisionByZeroVisible, value);
     }
 
+    /// <summary>Whether the result-delivery chooser is blocking the delivered result.</summary>
+    public bool IsDeliveryOptionsVisible
+    {
+        get => _isDeliveryOptionsVisible;
+        private set => SetOverlayField(ref _isDeliveryOptionsVisible, value);
+    }
+
+    /// <summary>Whether the expired button-sound trial notice is visible.</summary>
+    public bool IsSoundTrialExpiredVisible
+    {
+        get => _isSoundTrialExpiredVisible;
+        private set => SetOverlayField(ref _isSoundTrialExpiredVisible, value);
+    }
+
+    /// <summary>Whether the scientific-mode teaser is visible.</summary>
+    public bool IsScientificModeVisible
+    {
+        get => _isScientificModeVisible;
+        private set => SetOverlayField(ref _isScientificModeVisible, value);
+    }
+
+    /// <summary>Whether the fictional scientific-access request is pending forever.</summary>
+    public bool IsScientificAccessRequested => _scientificAccessRequested;
+
+    /// <summary>Headline for the current scientific-mode stage.</summary>
+    public string ScientificModeTitle => IsScientificAccessRequested
+        ? "Application received. Knowledge pending."
+        : "Scientific Mode has standards.";
+
+    /// <summary>Supporting copy for the current scientific-mode stage.</summary>
+    public string ScientificModeMessage => IsScientificAccessRequested
+        ? "Estimated review time: 6–8 fiscal years. Your monthly application fee begins immediately."
+        : "sin, cos, √ and ln are reserved for Enterprise Supreme organisations with a documented relationship to advanced numbers.";
+
     /// <summary>Whether an overlay currently captures keyboard input.</summary>
     public bool IsOverlayOpen =>
         IsPaywallVisible ||
         IsCheckoutVisible ||
         IsTipVisible ||
         IsUpdateNoticeVisible ||
-        IsDivisionByZeroVisible;
+        IsDivisionByZeroVisible ||
+        IsDeliveryOptionsVisible ||
+        IsSoundTrialExpiredVisible ||
+        IsScientificModeVisible;
 
     /// <summary>Banner copy for the current parody offer.</summary>
     public string PaywallBanner => IsPremiumPercentPaywall
@@ -394,6 +465,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         _session.InputDigit(digit);
         Refresh();
+        ShowSoundTrialExpiredAfterFirstKey();
     }
 
     /// <summary>Handles the decimal separator.</summary>
@@ -405,6 +477,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         }
 
         Separator();
+        ShowSoundTrialExpiredAfterFirstKey();
     }
 
     /// <summary>Handles an operator from keyboard input.</summary>
@@ -418,6 +491,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         if (_session.InputOperator(symbol))
         {
             Refresh();
+            ShowSoundTrialExpiredAfterFirstKey();
         }
     }
 
@@ -458,12 +532,14 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         if (evaluated && !_session.IsResultMasked)
         {
             _visibleEvaluationsThisRun++;
-            if (!_tipShownThisRun && _visibleEvaluationsThisRun >= _tipTriggerEvaluation)
+            if (!_deliveryOptionsShownThisRun && _visibleEvaluationsThisRun >= _deliveryTriggerEvaluation)
             {
-                _tipShownThisRun = true;
-                IsTipVisible = true;
+                _deliveryOptionsShownThisRun = true;
+                IsDeliveryOptionsVisible = true;
                 NoveltyOverlayOpened?.Invoke(this, EventArgs.Empty);
+                return;
             }
+
         }
     }
 
@@ -481,6 +557,18 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         else if (IsDivisionByZeroVisible)
         {
             DismissDivisionByZero();
+        }
+        else if (IsDeliveryOptionsVisible)
+        {
+            SelectDelivery("Standard");
+        }
+        else if (IsSoundTrialExpiredVisible)
+        {
+            DismissSoundTrial();
+        }
+        else if (IsScientificModeVisible)
+        {
+            DismissScientificMode();
         }
     }
 
@@ -534,6 +622,87 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         OverlaysClosed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Delivers the already calculated result using a fictional service tier.</summary>
+    public void SelectDelivery(string delivery)
+    {
+        if (!IsDeliveryOptionsVisible || delivery is not ("Standard" or "Express" or "Premium"))
+        {
+            return;
+        }
+
+        IsDeliveryOptionsVisible = false;
+        if (delivery != "Standard")
+        {
+            PurchaseCelebrationText = delivery == "Express"
+                ? "EXPRESS RESULT DELIVERED 0.4 SECONDS EARLY ✨"
+                : "SAME-BUTTON DELIVERY ACQUIRED · DISTANCE SAVED: 0 PX ✨";
+            PurchaseCompleted?.Invoke(this, EventArgs.Empty);
+            QueueTipAfterPurchase();
+        }
+
+        if (!ShowPendingTipAfterPurchase())
+        {
+            OverlaysClosed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Dismisses the expired premium button-sound trial notice.</summary>
+    public void DismissSoundTrial()
+    {
+        if (!IsSoundTrialExpiredVisible)
+        {
+            return;
+        }
+
+        IsSoundTrialExpiredVisible = false;
+        OverlaysClosed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Opens the Scientific Mode Enterprise Supreme teaser.</summary>
+    public void OpenScientificMode()
+    {
+        if (IsOverlayOpen)
+        {
+            return;
+        }
+
+        _scientificAccessRequested = false;
+        RaiseScientificModeCopyChanged();
+        IsScientificModeVisible = true;
+        NoveltyOverlayOpened?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Charges imaginary money for a request that does not unlock scientific mode.</summary>
+    public void RequestScientificAccess()
+    {
+        if (!IsScientificModeVisible || IsScientificAccessRequested)
+        {
+            return;
+        }
+
+        _scientificAccessRequested = true;
+        RaiseScientificModeCopyChanged();
+        PurchaseCelebrationText = "SCIENTIFIC ACCESS APPLICATION PURCHASED ✨";
+        ScientificAccessRequested?.Invoke(this, EventArgs.Empty);
+        PurchaseCompleted?.Invoke(this, EventArgs.Empty);
+        QueueTipAfterPurchase();
+    }
+
+    /// <summary>Closes the scientific-mode teaser without unlocking anything.</summary>
+    public void DismissScientificMode()
+    {
+        if (!IsScientificModeVisible)
+        {
+            return;
+        }
+
+        IsScientificModeVisible = false;
+        if (!ShowPendingTipAfterPurchase())
+        {
+            OverlaysClosed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>Toggles the sign.</summary>
     public void ToggleSign()
     {
@@ -544,6 +713,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         _session.ToggleSign();
         Refresh();
+        ShowSoundTrialExpiredAfterFirstKey();
     }
 
     /// <summary>Uses a premium credit or opens the percentage paywall.</summary>
@@ -557,6 +727,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         if (_session.TryPercent())
         {
             Refresh();
+            ShowSoundTrialExpiredAfterFirstKey();
             return;
         }
 
@@ -574,6 +745,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         _session.Backspace();
         Refresh();
+        ShowSoundTrialExpiredAfterFirstKey();
     }
 
     /// <summary>Resets the current entry to zero.</summary>
@@ -586,6 +758,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         _session.ClearEntry();
         Refresh();
+        ShowSoundTrialExpiredAfterFirstKey();
     }
 
     /// <summary>Clears the calculator.</summary>
@@ -598,6 +771,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         _session.ClearAll();
         Refresh();
+        ShowSoundTrialExpiredAfterFirstKey();
     }
 
     /// <summary>Opens the result-unlock paywall.</summary>
@@ -762,7 +936,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         RaisePaywallCopyChanged();
         Refresh();
         PurchaseCompleted?.Invoke(this, EventArgs.Empty);
-        OverlaysClosed?.Invoke(this, EventArgs.Empty);
+        QueueTipAfterPurchase();
+        if (!ShowPendingTipAfterPurchase())
+        {
+            OverlaysClosed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Resets all local parody state.</summary>
@@ -816,17 +994,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         TypeOperator(text[0]);
     }
 
-    private void Run(Action action)
-    {
-        if (IsOverlayOpen)
-        {
-            return;
-        }
-
-        action();
-        Refresh();
-    }
-
     private void SelectPlan(string text)
     {
         if (!Enum.TryParse<PaywallPlan>(text, ignoreCase: true, out var plan))
@@ -867,6 +1034,47 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         RaisePropertyChanged(nameof(PaywallBanner));
         RaisePropertyChanged(nameof(PaywallMessage));
         RaisePropertyChanged(nameof(PaywallCloseText));
+    }
+
+    private void RaiseScientificModeCopyChanged()
+    {
+        RaisePropertyChanged(nameof(IsScientificAccessRequested));
+        RaisePropertyChanged(nameof(ScientificModeTitle));
+        RaisePropertyChanged(nameof(ScientificModeMessage));
+    }
+
+    private void QueueTipAfterPurchase()
+    {
+        if (!_tipShownThisRun)
+        {
+            _tipPendingAfterPurchase = true;
+        }
+    }
+
+    private bool ShowPendingTipAfterPurchase()
+    {
+        if (!_tipPendingAfterPurchase || IsPaywallVisible || IsCheckoutVisible || IsScientificModeVisible)
+        {
+            return false;
+        }
+
+        _tipPendingAfterPurchase = false;
+        _tipShownThisRun = true;
+        IsTipVisible = true;
+        NoveltyOverlayOpened?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    private void ShowSoundTrialExpiredAfterFirstKey()
+    {
+        if (!_showSoundTrialOnFirstKey || _soundTrialShownThisRun || IsOverlayOpen)
+        {
+            return;
+        }
+
+        _soundTrialShownThisRun = true;
+        IsSoundTrialExpiredVisible = true;
+        NoveltyOverlayOpened?.Invoke(this, EventArgs.Empty);
     }
 
     private void RebuildHistory()

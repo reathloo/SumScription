@@ -43,12 +43,16 @@
               BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1"
               ClipToBounds="True">
         <Grid RowDefinitions="Auto,112,*" Margin="22,18,22,16">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
             <TextBlock Classes="meta tertiary" Text="History" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="glass" Content="C" Width="34" Height="30" Padding="0"
+            <Button Grid.Column="1" Classes="glass" Content="ƒx" Width="38" Height="30" Padding="0"
+                    TabIndex="1" AutomationProperties.Name="Preview scientific mode"
+                    ToolTip.Tip="Scientific Mode"
+                    Command="{Binding OpenScientificModeCommand}" />
+            <Button Grid.Column="2" Classes="glass" Content="C" Width="34" Height="30" Padding="0"
                     TabIndex="1" AutomationProperties.Name="Clear entry"
                     Command="{Binding ClearEntryCommand}" />
-            <Button Grid.Column="2" Classes="glass" Content="⌫" Width="34" Height="30" Padding="0"
+            <Button Grid.Column="3" Classes="glass" Content="⌫" Width="34" Height="30" Padding="0"
                     TabIndex="2" AutomationProperties.Name="Backspace"
                     Command="{Binding BackspaceCommand}" />
           </Grid>
@@ -554,6 +558,150 @@
                   Content="Return to supported reality"
                   AutomationProperties.Name="Dismiss division by zero notice"
                   Command="{Binding DismissDivisionByZeroCommand}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Name="DeliveryOptionsLayer" IsVisible="{Binding IsDeliveryOptionsVisible}"
+          KeyboardNavigation.TabNavigation="Cycle"
+          Background="{DynamicResource ScrimBrush}">
+      <Border Name="DeliveryOptionsPanel" MaxWidth="360" Margin="24"
+              HorizontalAlignment="Stretch" VerticalAlignment="Center"
+              Background="{DynamicResource GlassStrongBrush}"
+              BorderBrush="{DynamicResource GlassEdgeStrongBrush}" BorderThickness="1"
+              CornerRadius="28" Padding="24,22">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="13">
+            <Border Width="52" Height="52" CornerRadius="17"
+                    Background="{DynamicResource OperatorBrush}">
+              <TextBlock Text="↗" FontSize="27" FontWeight="Bold"
+                         Foreground="{DynamicResource OperatorTextBrush}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="Choose result delivery" FontSize="20" FontWeight="Bold"
+                         LetterSpacing="-0.3" TextWrapping="Wrap" />
+              <TextBlock Text="Your answer is packaged and awaiting logistics."
+                         Classes="secondary" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+
+          <Button Name="DeliveryStandardButton" Classes="plan credit-pack" TabIndex="1"
+                  AutomationProperties.Name="Standard result delivery, three to five business days"
+                  Command="{Binding SelectDeliveryCommand}" CommandParameter="Standard">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="Standard result" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="3–5 business days*" Classes="secondary" FontSize="10" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="FREE" FontSize="12" FontWeight="Bold"
+                         VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+          <Button Classes="plan credit-pack" TabIndex="2"
+                  AutomationProperties.Name="Express result delivery, 8.99 euros"
+                  Command="{Binding SelectDeliveryCommand}" CommandParameter="Express">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="Express result" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="Priority handling by our fastest integer" Classes="secondary" FontSize="10" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="€8.99" FontSize="16" FontWeight="Bold"
+                         Foreground="{DynamicResource OperatorBrush}" VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+          <Button Classes="plan credit-pack" TabIndex="3"
+                  Background="{DynamicResource PaywallCyanBrush}"
+                  AutomationProperties.Name="Same-button premium result delivery"
+                  Command="{Binding SelectDeliveryCommand}" CommandParameter="Premium">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="Same-button delivery" FontSize="14" FontWeight="Black"
+                           Foreground="{DynamicResource PaywallButtonTextBrush}" />
+                <TextBlock Text="No result has ever travelled less"
+                           FontSize="10" Foreground="{DynamicResource PaywallButtonTextBrush}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="PREMIUM" FontSize="10" FontWeight="Black"
+                         Foreground="{DynamicResource PaywallButtonTextBrush}" VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+          <TextBlock Text="*Delivered immediately as a limited promotional upgrade."
+                     Classes="tertiary" FontSize="9" TextAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Name="SoundTrialLayer" IsVisible="{Binding IsSoundTrialExpiredVisible}"
+          KeyboardNavigation.TabNavigation="Cycle"
+          Background="{DynamicResource ScrimBrush}">
+      <Border Name="SoundTrialPanel" MaxWidth="350" Margin="28"
+              HorizontalAlignment="Stretch" VerticalAlignment="Center"
+              Background="{DynamicResource GlassStrongBrush}"
+              BorderBrush="{DynamicResource GlassEdgeStrongBrush}" BorderThickness="1"
+              CornerRadius="28" Padding="24,22">
+        <StackPanel Spacing="15">
+          <Border Width="58" Height="58" CornerRadius="19"
+                  HorizontalAlignment="Center" Background="{DynamicResource FunctionBrush}">
+            <TextBlock Text="♫" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Your free button sound trial has ended."
+                     Classes="title" FontSize="23" TextAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock Text="Future taps will continue in carefully engineered silence. Premium acoustic arithmetic remains available to imaginary subscribers."
+                     Classes="secondary" FontSize="13" LineHeight="19"
+                     TextAlignment="Center" TextWrapping="Wrap" />
+          <Button Name="SoundTrialContinueButton" Classes="paywall-primary" TabIndex="1"
+                  Content="Continue in mandatory silence"
+                  AutomationProperties.Name="Dismiss expired button sound trial"
+                  Command="{Binding DismissSoundTrialCommand}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Name="ScientificModeLayer" IsVisible="{Binding IsScientificModeVisible}"
+          KeyboardNavigation.TabNavigation="Cycle"
+          Background="{DynamicResource ScrimBrush}">
+      <Border Name="ScientificModePanel" MaxWidth="370" Margin="22"
+              HorizontalAlignment="Stretch" VerticalAlignment="Center"
+              Background="{DynamicResource PaywallBrush}"
+              BorderBrush="{DynamicResource PaywallEdgeBrush}" BorderThickness="1"
+              CornerRadius="30" Padding="24,22">
+        <StackPanel Spacing="14">
+          <Border HorizontalAlignment="Left" CornerRadius="8" Padding="9,5"
+                  Background="{DynamicResource PaywallWarningBrush}">
+            <TextBlock Text="ENTERPRISE SUPREME" FontSize="9" FontWeight="Black"
+                       Foreground="{DynamicResource PaywallWarningTextBrush}" />
+          </Border>
+          <TextBlock Text="{Binding ScientificModeTitle}" FontSize="27" FontWeight="Bold"
+                     LetterSpacing="-0.6" Foreground="White" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ScientificModeMessage}" FontSize="13" LineHeight="19"
+                     Foreground="{DynamicResource PaywallSoftBrush}" TextWrapping="Wrap" />
+
+          <Border Padding="12" CornerRadius="16" Background="#26000000"
+                  BorderBrush="#52FFFFFF" BorderThickness="1">
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="7" IsEnabled="False">
+              <Button Classes="glass" Content="sin" MinHeight="44" />
+              <Button Grid.Column="1" Classes="glass" Content="cos" MinHeight="44" />
+              <Button Grid.Column="2" Classes="glass" Content="√" MinHeight="44" />
+              <Button Grid.Column="3" Classes="glass" Content="ln" MinHeight="44" />
+            </Grid>
+          </Border>
+
+          <Border IsVisible="{Binding IsScientificAccessRequested}"
+                  Padding="13" CornerRadius="14"
+                  Background="{DynamicResource PaywallWarningBrush}">
+            <TextBlock Text="Status: monetised successfully · Access: pending"
+                       FontSize="11" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource PaywallWarningTextBrush}" />
+          </Border>
+          <Button Name="ScientificRequestButton" Classes="paywall-primary" TabIndex="1"
+                  IsVisible="{Binding !IsScientificAccessRequested}"
+                  Content="Request access · €12,999/month"
+                  AutomationProperties.Name="Request Scientific Mode Enterprise Supreme access"
+                  Command="{Binding RequestScientificAccessCommand}" />
+          <Button Name="ScientificDismissButton" Classes="paywall-secondary" TabIndex="2"
+                  Content="Return to basic arithmetic"
+                  AutomationProperties.Name="Close scientific mode teaser"
+                  Command="{Binding DismissScientificModeCommand}" />
         </StackPanel>
       </Border>
     </Grid>

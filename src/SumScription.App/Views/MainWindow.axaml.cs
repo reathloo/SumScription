@@ -52,7 +52,12 @@ public partial class MainWindow : Window
 
         if (_viewModel is { } viewModel && !e.Handled)
         {
-            if (viewModel.IsUpdateNoticeVisible || viewModel.IsTipVisible || viewModel.IsDivisionByZeroVisible)
+            if (viewModel.IsUpdateNoticeVisible ||
+                viewModel.IsTipVisible ||
+                viewModel.IsDivisionByZeroVisible ||
+                viewModel.IsDeliveryOptionsVisible ||
+                viewModel.IsSoundTrialExpiredVisible ||
+                viewModel.IsScientificModeVisible)
             {
                 if (e.Key == Key.Escape)
                 {
@@ -168,6 +173,7 @@ public partial class MainWindow : Window
             viewModel.CheckoutClosed -= OnCheckoutClosed;
             viewModel.PurchaseCompleted -= OnPurchaseCompleted;
             viewModel.NoveltyOverlayOpened -= OnNoveltyOverlayOpened;
+            viewModel.ScientificAccessRequested -= OnScientificAccessRequested;
             viewModel.OverlaysClosed -= OnOverlaysClosed;
             _viewModel = null;
         }
@@ -189,6 +195,7 @@ public partial class MainWindow : Window
         viewModel.CheckoutClosed += OnCheckoutClosed;
         viewModel.PurchaseCompleted += OnPurchaseCompleted;
         viewModel.NoveltyOverlayOpened += OnNoveltyOverlayOpened;
+        viewModel.ScientificAccessRequested += OnScientificAccessRequested;
         viewModel.OverlaysClosed += OnOverlaysClosed;
     }
 
@@ -547,18 +554,39 @@ public partial class MainWindow : Window
         {
             if (_viewModel?.IsTipVisible == true)
             {
+                AnimateIn(TipLayer);
                 TipDeclineButton.Focus();
             }
             else if (_viewModel?.IsDivisionByZeroVisible == true)
             {
+                AnimateIn(DivisionByZeroLayer);
                 DivisionByZeroDismissButton.Focus();
             }
             else if (_viewModel?.IsUpdateNoticeVisible == true)
             {
+                AnimateIn(UpdateNoticeLayer);
                 UpdateNoticeContinueButton.Focus();
+            }
+            else if (_viewModel?.IsDeliveryOptionsVisible == true)
+            {
+                AnimateIn(DeliveryOptionsPanel);
+                DeliveryStandardButton.Focus();
+            }
+            else if (_viewModel?.IsSoundTrialExpiredVisible == true)
+            {
+                AnimateIn(SoundTrialPanel);
+                SoundTrialContinueButton.Focus();
+            }
+            else if (_viewModel?.IsScientificModeVisible == true)
+            {
+                AnimateIn(ScientificModePanel);
+                ScientificRequestButton.Focus();
             }
         });
     }
+
+    private void OnScientificAccessRequested(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(() => ScientificDismissButton.Focus());
 
     private async Task PlayPurchaseCelebrationAsync()
     {
